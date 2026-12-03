@@ -6,6 +6,8 @@ pandas==2.3.3
 scipy==1.15.2
 librosa==0.11.0
 soundfile==0.13.1
+# Microphone input for the desktop classifier.
+sounddevice==0.5.6
 soxr==1.1.0
 ultralytics==8.4.84
 opencv-python==4.13.0.92
