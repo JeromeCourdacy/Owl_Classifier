@@ -2,7 +2,7 @@
 Owl TinyML pipeline - Orchestrator (dataset -> augment -> spectrogram)
 
 Builds one versioned dataset of spectrograms from split.csv:
-  1. read split.csv and build the noise bank (TRAIN noise files only)
+  1. read split.csv and build the noise bank from negative TRAIN windows
   2. create data/processed/<version>/ and open manifest.csv
   3. for each audio file: load it once and cut its windows (dataset.py)
   4. every window -> spectrogram .npy (spectrogram.py)
@@ -51,18 +51,19 @@ def main():
 
     # --- 1. Rows of split.csv + noise bank ---
     rows = dataset.read_split_rows()
-    train_rows = [r for r in rows if r["split"] == "train"]
-    noise_files = augment.build_noise_bank(train_rows)
+    noise_bank = augment.build_noise_bank(rows)
 
     groups = dataset.group_by_recording(rows)
     recordings = list(groups)
     if args.limit:
         recordings = random.Random(config.SEED).sample(recordings, min(args.limit, len(recordings)))
 
-    n_windows = sum(len(groups[rec]) for rec in recordings)
+    selected_rows = [row for rec in recordings for row in groups[rec]]
+    mixes = augment.plan_background_mixes(selected_rows, noise_bank)
     print(f"split.csv     : {config.SPLIT_CSV}")
-    print(f"Audio files   : {len(recordings)} ({n_windows} windows)")
-    print(f"Noise bank    : {len(noise_files)} files")
+    print(f"Audio files   : {len(recordings)} ({len(selected_rows)} windows)")
+    print(f"Noise bank    : {sum(map(len, noise_bank.values()))} windows across {len(noise_bank)} subclasses")
+    print(f"Owl mixes     : {len(mixes)} planned at {config.SNR_RANGE_DB[0]}–{config.SNR_RANGE_DB[1]} dB")
     print(f"Augmentation  : {config.N_AUG_PER_WINDOW} copies per train window")
 
     # --- 2. Output folder + manifest.csv ---
@@ -94,8 +95,13 @@ def main():
                 if row["split"] != "train":
                     continue
                 for k in range(config.N_AUG_PER_WINDOW.get(row["class"], 0)):
-                    aug_signal, aug, param = augment.augment_window(signal, row["class"], noise_files)
-                    spectrogram.process_sound(out_root, writer, row, f"aug{k}", aug_signal, aug, f"{param:.3f}")
+                    background_subclass = mixes.get(row["row_id"]) if k == 0 else None
+                    aug_signal, aug, param, background = augment.augment_window(
+                        signal, row["class"], noise_bank, background_subclass,
+                    )
+                    spectrogram.process_sound(
+                        out_root, writer, row, f"aug{k}", aug_signal, aug, f"{param:.3f}", background=background,
+                    )
                     counts[(row["split"], row["class"], "augmented")] += 1
                     aug_counts[aug] += 1
 

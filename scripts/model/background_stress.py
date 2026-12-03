@@ -1,12 +1,15 @@
 """Measure owl-to-negative prediction flips after adding validation backgrounds.
 
-Run from the project root:
-    python -m scripts.model.background_stress outputs/model_RUN/cnn_float32.keras
+From the project root, run
+    python -m scripts.model.background_stress
 
-Uses the model's sibling report.txt for training normalization and the current
-data/split.csv for validation waveforms. Use the split and spectrogram settings
-from the training run. Each sampled owl window is paired with one window from
-each negative subclass, and each pair is reused across all requested SNRs.
+The default classifier is model/cnn_float32.keras. Pass a model path to test
+another export. Normalization comes from --report or the model's sibling
+report.txt, with reconstructed training statistics in normalization.txt as a
+fallback for the bundled classifier.
+Use the split and spectrogram settings from the training run. Each sampled owl
+window is paired with one window from each negative subclass, and each pair
+is reused across all requested SNRs.
 """
 
 import argparse
@@ -21,10 +24,13 @@ import config
 from scripts.model import augment, dataset, spectrogram
 
 
+DEFAULT_MODEL = config.ROOT / "model" / "cnn_float32.keras"
+
+
 def read_normalization(report):
     if config.NORM_MODE == "instance":
         return None
-    match = re.search(r"NORM_MU\s*=\s*(\S+)\s+NORM_STD\s*=\s*(\S+)", report.read_text())
+    match = re.search(r"NORM_MU\s*=\s*(\S+)\s+NORM_STD\s*=\s*(\S+)", report.read_text(encoding="utf-8"))
     if match is None:
         raise ValueError(f"Training normalization values missing from {report}")
     mean, std = map(float, match.groups())
@@ -158,9 +164,10 @@ def summarize(trials):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("model", type=Path, help="Saved float32 .keras owl classifier")
-    parser.add_argument("--report", type=Path, help="Training report (default: report.txt next to model)")
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("model", type=Path, nargs="?", default=DEFAULT_MODEL,
+                        help="Saved float32 .keras owl classifier (defaults to model/cnn_float32.keras)")
+    parser.add_argument("--report", type=Path, help="Training normalization report (defaults to sibling report.txt)")
     parser.add_argument("--split-csv", type=Path, default=config.SPLIT_CSV)
     parser.add_argument("--output", type=Path, default=Path("outputs/background_stress"))
     parser.add_argument("--per-class", type=int, default=30, help="Positive validation windows per owl class")
@@ -175,13 +182,22 @@ def main():
     if args.output.exists() and any(args.output.iterdir()):
         parser.error(f"Choose a new or empty output directory: {args.output}")
 
-    normalization = read_normalization(args.report or args.model.with_name("report.txt"))
+    report = args.report or args.model.with_name("report.txt")
+    if args.report is None and not report.exists() and args.model.resolve() == DEFAULT_MODEL.resolve():
+        report = DEFAULT_MODEL.with_name("normalization.txt")
+    try:
+        normalization = read_normalization(report)
+    except (OSError, ValueError) as exc:
+        parser.error(f"{exc}. Use --report to specify a training normalization report.")
+    if normalization is not None:
+        print(f"Using normalization from {report}")
     positives, backgrounds, signals = sample_audio(
         dataset.read_split_rows(args.split_csv), args.per_class, args.seed
     )
 
     import keras
 
+    print(f"Loading model from {args.model}")
     model = keras.models.load_model(args.model, compile=False)
     trials = evaluate(model, positives, backgrounds, signals, args.snr_db, normalization)
     summary = summarize(trials)

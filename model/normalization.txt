@@ -1,0 +1,7 @@
+Reconstructed input normalization for cnn_float32.keras.
+
+Computed from the training rows in data/split.csv using the repository's
+Mel spectrogram and seeded waveform augmentation settings. The statistics
+cover 46,360 original windows and 46,360 augmented windows.
+
+NORM_MU = -37.687562   NORM_STD = 12.329048

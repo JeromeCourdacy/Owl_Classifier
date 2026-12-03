@@ -13,6 +13,8 @@ All parameters come from config.py.
 """
 
 import argparse
+from collections import defaultdict
+from itertools import cycle
 import random
 import warnings
 import sys
@@ -21,6 +23,7 @@ from pathlib import Path
 import librosa
 import numpy as np
 import soundfile as sf
+from audioread import DecodeError
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -72,56 +75,72 @@ def apply_time_stretch(signal, rate, target_length):
 # NOISE BANK
 # ==========================================
 
-def build_noise_bank(train_rows):
-    """List the audio files used for noise mixing.
+def build_noise_bank(rows):
+    """Group labeled negative training windows by subclass."""
+    bank = defaultdict(list)
+    for row in rows:
+        if row["split"] == "train" and row["class"] == config.NOISE_CLASS:
+            bank[row["subclass"]].append(row)
+    return dict(bank)
 
-    Only TRAIN rows are used, so no test audio can leak into training.
-    """
-    return sorted({row["recording"] for row in train_rows
-                   if row["subclass"] in config.NOISE_BANK_SUBCLASSES})
+
+def plan_background_mixes(rows, noise_bank):
+    """Choose which training owl windows get a mix and balance subclasses."""
+    rng = random.Random(config.SEED)
+    mixes = {}
+    eligible_count = 0
+    for cls in config.CLASSES:
+        if cls == config.NOISE_CLASS or config.N_AUG_PER_WINDOW.get(cls, 0) < 1:
+            continue
+        eligible = [row["row_id"] for row in rows if row["split"] == "train" and row["class"] == cls]
+        eligible_count += len(eligible)
+        mix_count = round(eligible_count * config.OWL_BACKGROUND_MIX_FRACTION) - len(mixes)
+        selected = rng.sample(eligible, mix_count)
+        subclasses = sorted(noise_bank)
+        if selected and not subclasses:
+            raise ValueError("Owl background mixing requires negative windows in the training split.")
+        rng.shuffle(subclasses)
+        mixes.update(zip(selected, cycle(subclasses)))
+    return mixes
 
 
-def get_noise_slice(noise_files, length):
-    """Return `length` samples of noise taken at random from the noise bank.
-
-    Short clips are joined end to end until there is enough audio,
-    then a random part is cut out.
-    """
-    pieces, total = [], 0
-    while total < length:
-        path = random.choice(noise_files)
-        noise, _ = librosa.load(config.AUDIO_ROOT / path, sr=config.SR, mono=True)
-        pieces.append(noise)
-        total += len(noise)
-    noise = np.concatenate(pieces)
-    start = random.randint(0, len(noise) - length)
-    return noise[start:start + length]
+def get_background_window(noise_bank, subclass):
+    """Load the labeled interval, including when it is inside a longer recording."""
+    candidates = noise_bank[subclass]
+    while candidates:
+        row = random.choice(candidates)
+        try:
+            (_, signal), = dataset.load_windows(row["recording"], [row])
+        except (OSError, RuntimeError, EOFError, DecodeError) as exc:
+            warnings.warn(f"Skipping background window {row['row_id']}: {exc}", RuntimeWarning)
+        else:
+            if np.isfinite(signal).all() and np.any(signal):
+                return row, signal
+        candidates.remove(row)
+    raise ValueError(f"No usable training background windows for subclass {subclass!r}.")
 
 
 # ==========================================
 # ONE AUGMENTED COPY
 # ==========================================
 
-def choose_aug_types(cls, noise_files):
-    """List the augmentations allowed for a class."""
+def augment_window(signal, cls, noise_bank, background_subclass=None):
+    """Return the augmented signal, augmentation name, parameter, and background row."""
     if cls == config.NOISE_CLASS:
-        types = ["gauss"]
+        risoux = config.NEGATIVE_MIX_SUBCLASS
+        background_subclass = random.choice((None, risoux)) if noise_bank.get(risoux) else None
+
+    if background_subclass is not None:
+        aug = "snr"
+    elif cls == config.NOISE_CLASS:
+        aug = "gauss"
     else:
-        types = ["gauss", "pitch", "stretch"]
-    if noise_files:
-        types.append("snr")
-    return types
+        aug = random.choice(("gauss", "pitch", "stretch"))
 
-
-def augment_window(signal, cls, noise_files):
-    """Create one augmented copy of a window.
-
-    Returns (augmented_signal, augmentation_name, parameter_value).
-    """
-    aug = random.choice(choose_aug_types(cls, noise_files))
+    background_row = None
     if aug == "snr":
         param = random.uniform(*config.SNR_RANGE_DB)
-        noise = get_noise_slice(noise_files, len(signal))
+        background_row, noise = get_background_window(noise_bank, background_subclass)
         out = add_environmental_noise(signal, noise, param)
     elif aug == "gauss":
         param = random.uniform(*config.GAUSS_SNR_RANGE_DB)
@@ -132,14 +151,14 @@ def augment_window(signal, cls, noise_files):
     else:  # "stretch"
         param = random.uniform(*config.STRETCH_RANGE)
         out = apply_time_stretch(signal, param, len(signal))
-    return out.astype(np.float32), aug, param
+    return out.astype(np.float32), aug, param, background_row
 
 
 # ==========================================
 # COMMAND LINE
 # ==========================================
 
-def save_examples(train_rows, noise_files, n, out_dir):
+def save_examples(train_rows, noise_bank, n, out_dir):
     """Write n augmented windows, each with its original, as .wav files to listen to."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -147,9 +166,10 @@ def save_examples(train_rows, noise_files, n, out_dir):
         old.unlink()
     rows = [r for r in train_rows if config.N_AUG_PER_WINDOW.get(r["class"], 0) > 0]
     sample = random.sample(rows, min(n, len(rows)))
+    mixes = plan_background_mixes(sample, noise_bank)
     for recording, rec_rows in dataset.group_by_recording(sample).items():
         for row, signal in dataset.load_windows(recording, rec_rows):
-            out, aug, param = augment_window(signal, row["class"], noise_files)
+            out, aug, param, _ = augment_window(signal, row["class"], noise_bank, mixes.get(row["row_id"]))
             name = f'{row["class"]}_{Path(recording).stem}_{float(row["start_s"]):.2f}s'
             sf.write(out_dir / f"{name}_original.wav", signal, config.SR)
             sf.write(out_dir / f"{name}_{aug}_{param:+.2f}.wav", out, config.SR)
@@ -164,15 +184,15 @@ def main():
     args = parser.parse_args()
 
     rows = dataset.read_train_rows()
-    noise_files = build_noise_bank(rows)
-    print(f"{len(rows)} train windows, {len(noise_files)} noise files")
+    noise_bank = build_noise_bank(rows)
+    print(f"{len(rows)} train windows, {sum(map(len, noise_bank.values()))} background windows")
     for cls in config.CLASSES:
         n = sum(r["class"] == cls for r in rows)
         copies = n * config.N_AUG_PER_WINDOW.get(cls, 0)
         print(f"  {cls}: {n} windows -> {copies} augmented copies")
 
     if args.save_examples:
-        save_examples(rows, noise_files, args.save_examples, args.examples_dir)
+        save_examples(rows, noise_bank, args.save_examples, args.examples_dir)
         print(f"Examples written to {args.examples_dir}")
 
 

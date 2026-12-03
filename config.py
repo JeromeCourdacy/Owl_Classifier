@@ -3,7 +3,7 @@
 
 from pathlib import Path
 
-CONFIG_VERSION = 1
+CONFIG_VERSION = 2
 
 # --- Classes (l'ordre compte : c'est l'ordre des sorties du modèle) ---
 CLASSES = ["pygmy", "boreal", "negative"]
@@ -30,7 +30,8 @@ STRETCH_RANGE = (0.9, 1.1)
 SNR_RANGE_DB = (0, 15)
 GAUSS_SNR_RANGE_DB = (20, 40)   # Gaussian hiss level relative to the song (dB)
 SEED = 42
-NOISE_BANK_SUBCLASSES = ("risoux_background",)   # split.csv subclasses used as mixing noise
+OWL_BACKGROUND_MIX_FRACTION = 0.5  # fraction per owl class receiving one background mix
+NEGATIVE_MIX_SUBCLASS = "risoux_background"
 N_AUG_PER_WINDOW = {"pygmy": 1, "boreal": 1, "negative": 1}   # augmented copies per train window
 SPECAUG_COPIES = 0   # SpecAugment copies per train spectrogram (0 = off)
 

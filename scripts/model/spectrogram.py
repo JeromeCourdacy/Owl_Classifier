@@ -106,7 +106,7 @@ def audio_to_melspectrogram(signal):
 # ==========================================
 
 MANIFEST_FIELDS = ["file", "split", "class", "subclass", "recording", "start_s",
-                   "row_id", "kind", "aug", "param"]
+                   "row_id", "kind", "aug", "param", "background_subclass", "background_row_id"]
 
 
 def npy_path(out_root, row, kind):
@@ -131,7 +131,7 @@ def start_output(out_root):
     return manifest_file, writer
 
 
-def save_spectrogram(out_root, writer, row, kind, image, aug="", param=""):
+def save_spectrogram(out_root, writer, row, kind, image, aug="", param="", *, background=None):
     """Save one image as .npy and add its line to manifest.csv."""
     path = npy_path(out_root, row, kind)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -141,16 +141,18 @@ def save_spectrogram(out_root, writer, row, kind, image, aug="", param=""):
         "split": row["split"], "class": row["class"], "subclass": row["subclass"],
         "recording": row["recording"], "start_s": row["start_s"],
         "row_id": row["row_id"], "kind": kind, "aug": aug, "param": param,
+        "background_subclass": background["subclass"] if background is not None else "",
+        "background_row_id": background["row_id"] if background is not None else "",
     })
 
 
-def process_sound(out_root, writer, row, kind, signal, aug="", param=""):
+def process_sound(out_root, writer, row, kind, signal, aug="", param="", *, background=None):
     """Sound -> spectrogram -> .npy (+ SpecAugment copies for train originals).
 
     Returns the number of .npy files written.
     """
     spec = audio_to_melspectrogram(signal)
-    save_spectrogram(out_root, writer, row, kind, spec, aug, param)
+    save_spectrogram(out_root, writer, row, kind, spec, aug, param, background=background)
     written = 1
     if kind == "original" and row["split"] == "train":
         for k in range(config.SPECAUG_COPIES):
