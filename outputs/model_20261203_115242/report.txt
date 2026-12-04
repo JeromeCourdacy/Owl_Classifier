@@ -1,0 +1,261 @@
+=============================================
+         TIMING REPORT (Local Machine)
+=============================================
+  Data loading & Norm            : 0m 29s
+  Training                       : 28m 01s
+  TFLite Post-Training Quantization (PTQ) : 0m 07s
+  Evaluating TFLite models       : 0m 04s
+  Error Logging & Audio Clips    : 0m 00s
+  Plotting                       : 0m 00s
+  C Array Generation             : 0m 00s
+---------------------------------------------
+  TOTAL                          : 28m 44s
+=============================================
+
+Versions & device:
+  TensorFlow 2.21.0 | Keras 3.15.1 | numpy 2.0.2
+  GPU : []
+
+Training:
+  data           : data/processed/data_owl_mix50
+  epochs run     : 16 (best 6)
+  batch size     : 64 | initial LR 0.001 | seed 42
+  class weights  : pygmy=1.000, boreal=1.000, negative=1.000
+  parameters     : 98,503
+  TFLite sizes   : float32 385.2 KB | int8 131.6 KB
+
+Firmware constants (also in model_data.h):
+  NORM_MU  = -37.065586   NORM_STD = 12.213713
+  INPUT  scale = 0.01669612  zero_point = -55
+  OUTPUT scale = 0.00390625  zero_point = -128
+
+======================================================================
+=== TEST RESULTS ===
+======================================================================
+Data          : data/processed/data_owl_mix50
+Spectrogram   : 40 x 61
+Test set      : 13244 spectrograms | pygmy=4415, boreal=4407, negative=4422
+TFLite float32: 98.31% (must be ~ equal to Keras float32)
+
+--- Keras float32 ---
+              precision    recall  f1-score   support
+
+       pygmy     0.9861    0.9821    0.9841      4415
+      boreal     0.9940    0.9853    0.9896      4407
+    negative     0.9694    0.9819    0.9756      4422
+
+    accuracy                         0.9831     13244
+   macro avg     0.9832    0.9831    0.9831     13244
+weighted avg     0.9832    0.9831    0.9831     13244
+
+Accuracy          : 98.31%
+Balanced accuracy : 98.31%
+
+Confusion matrix:
+  rows = true class, columns = predicted class
+                 pygmy    boreal  negative
+  pygmy           4336         0        79
+  boreal             7      4342        58
+  negative          54        26      4342
+
+Accuracy per subclass:
+  class      subclass                                 n  errors  accuracy
+  pygmy      call, autumn-call                        1       1     0.00%
+  pygmy      begging female                          15      11    26.67%
+  pygmy      begging call                           127      11    91.34%
+  pygmy      alarm call                              15       1    93.33%
+  pygmy      call                                   382      25    93.46%
+  pygmy      duet, song, subsong                     46       2    95.65%
+  pygmy      call, mating call                       54       2    96.30%
+  pygmy      begging call, call                      32       1    96.88%
+  pygmy      song                                  3165      25    99.21%
+  pygmy      alarm call, begging call, subsong       43       0   100.00%
+  pygmy      begging call, song                      41       0   100.00%
+  pygmy      two calling males                       13       0   100.00%
+  pygmy      call, song                             100       0   100.00%
+  pygmy      song, Aegolius funerus, Lagopus lag      1       0   100.00%
+  pygmy      call, song, double-stroke call          12       0   100.00%
+  pygmy      call, autumn call                        7       0   100.00%
+  pygmy      call, copulation                        56       0   100.00%
+  pygmy      alarm call, begging call, flight ca     24       0   100.00%
+  pygmy      song, Frustration hooting (konflikt     38       0   100.00%
+  pygmy      song, autumn song                       54       0   100.00%
+  pygmy      song, excitment song                    20       0   100.00%
+  pygmy      uncertain                                2       0   100.00%
+  pygmy      begging call, feeding                    3       0   100.00%
+  pygmy      song, uncertain, autumn song             2       0   100.00%
+  pygmy      autumn sound                             5       0   100.00%
+  pygmy      song, various call types                11       0   100.00%
+  pygmy      song, female "Konfliktgesang"           10       0   100.00%
+  pygmy      uncertain, female hooting, Konflikt      3       0   100.00%
+  pygmy      song, male hooting, female hooting      46       0   100.00%
+  pygmy      call, song, female srieh call           12       0   100.00%
+  pygmy      call, female soliciting calls, ‘fem     15       0   100.00%
+  pygmy      call, 'food pass'                       27       0   100.00%
+  pygmy      autumn song                              1       0   100.00%
+  pygmy      -                                        2       0   100.00%
+  pygmy      aberrant, call, song                    16       0   100.00%
+  pygmy      calls during copulation                 14       0   100.00%
+  boreal     call, female                             1       1     0.00%
+  boreal     call, flight call                        4       4     0.00%
+  boreal     begging call                             3       2    33.33%
+  boreal     alarm call                               2       1    50.00%
+  boreal     call, song, nest change                  2       1    50.00%
+  boreal     flight call                              7       3    57.14%
+  boreal     nocturnal flight call                    3       1    66.67%
+  boreal     call, chack, smacking call, yiop         3       1    66.67%
+  boreal     alarm call, call, autumn call            7       2    71.43%
+  boreal     call, flight call, nocturnal flight      4       1    75.00%
+  boreal     call                                   138       8    94.20%
+  boreal     -                                      140       2    98.57%
+  boreal     song                                  3387      37    98.91%
+  boreal     call, song                             197       1    99.49%
+  boreal     uncertain                               16       0   100.00%
+  boreal     hooting of a male                       10       0   100.00%
+  boreal     song, from the natural nest hole        55       0   100.00%
+  boreal     flight call, "sneezing"                  4       0   100.00%
+  boreal     song, long introductory notes          293       0   100.00%
+  boreal     alarm call, begging call, call, cal      1       0   100.00%
+  boreal     flight call, song                       10       0   100.00%
+  boreal     call, mating                             6       0   100.00%
+  boreal     song, attract call                      79       0   100.00%
+  boreal     call, copulation call                    3       0   100.00%
+  boreal     alarm call, call, 'tsyuck-call', 'z      1       0   100.00%
+  boreal     song, subsong                           18       0   100.00%
+  boreal     call, autumn call                        2       0   100.00%
+  boreal     aberrant, song                           6       0   100.00%
+  boreal     mating                                   5       0   100.00%
+  negative   Otus scops                             201      22    89.05%
+  negative   Strix aluco                            201      14    93.03%
+  negative   owl_background_boreal                  201       9    95.52%
+  negative   Cuculus canorus                        201       9    95.52%
+  negative   owl_background_pygmy                   201       5    97.51%
+  negative   Turdus merula                          201       4    98.01%
+  negative   Erithacus rubecula                     201       3    98.51%
+  negative   Certhia familiaris                     201       2    99.00%
+  negative   Periparus ater                         201       2    99.00%
+  negative   Poecile montanus                       201       2    99.00%
+  negative   Pyrrhula pyrrhula                      201       2    99.00%
+  negative   Regulus regulus                        201       2    99.00%
+  negative   Turdus philomelos                      201       2    99.00%
+  negative   Fringilla coelebs                      201       1    99.50%
+  negative   Lophophanes cristatus                  201       1    99.50%
+  negative   Cyanistes caeruleus                    201       0   100.00%
+  negative   Loxia curvirostra                      201       0   100.00%
+  negative   Parus major                            201       0   100.00%
+  negative   Regulus ignicapilla                    201       0   100.00%
+  negative   Sitta europaea                         201       0   100.00%
+  negative   Troglodytes troglodytes                201       0   100.00%
+  negative   risoux_background                      201       0   100.00%
+
+--- TFLite INT8 (PTQ) - model for the ESP32 ---
+              precision    recall  f1-score   support
+
+       pygmy     0.9861    0.9819    0.9840      4415
+      boreal     0.9940    0.9853    0.9896      4407
+    negative     0.9694    0.9821    0.9757      4422
+
+    accuracy                         0.9831     13244
+   macro avg     0.9832    0.9831    0.9831     13244
+weighted avg     0.9832    0.9831    0.9831     13244
+
+Accuracy          : 98.31%
+Balanced accuracy : 98.31%
+
+Confusion matrix:
+  rows = true class, columns = predicted class
+                 pygmy    boreal  negative
+  pygmy           4335         0        80
+  boreal             8      4342        57
+  negative          53        26      4343
+
+Accuracy per subclass:
+  class      subclass                                 n  errors  accuracy
+  pygmy      call, autumn-call                        1       1     0.00%
+  pygmy      begging female                          15      11    26.67%
+  pygmy      begging call                           127      11    91.34%
+  pygmy      alarm call                              15       1    93.33%
+  pygmy      call                                   382      25    93.46%
+  pygmy      call, mating call                       54       3    94.44%
+  pygmy      duet, song, subsong                     46       2    95.65%
+  pygmy      begging call, call                      32       1    96.88%
+  pygmy      song                                  3165      25    99.21%
+  pygmy      alarm call, begging call, subsong       43       0   100.00%
+  pygmy      begging call, song                      41       0   100.00%
+  pygmy      two calling males                       13       0   100.00%
+  pygmy      call, song                             100       0   100.00%
+  pygmy      song, Aegolius funerus, Lagopus lag      1       0   100.00%
+  pygmy      call, song, double-stroke call          12       0   100.00%
+  pygmy      call, autumn call                        7       0   100.00%
+  pygmy      call, copulation                        56       0   100.00%
+  pygmy      alarm call, begging call, flight ca     24       0   100.00%
+  pygmy      song, Frustration hooting (konflikt     38       0   100.00%
+  pygmy      song, autumn song                       54       0   100.00%
+  pygmy      song, excitment song                    20       0   100.00%
+  pygmy      uncertain                                2       0   100.00%
+  pygmy      begging call, feeding                    3       0   100.00%
+  pygmy      song, uncertain, autumn song             2       0   100.00%
+  pygmy      autumn sound                             5       0   100.00%
+  pygmy      song, various call types                11       0   100.00%
+  pygmy      song, female "Konfliktgesang"           10       0   100.00%
+  pygmy      uncertain, female hooting, Konflikt      3       0   100.00%
+  pygmy      song, male hooting, female hooting      46       0   100.00%
+  pygmy      call, song, female srieh call           12       0   100.00%
+  pygmy      call, female soliciting calls, ‘fem     15       0   100.00%
+  pygmy      call, 'food pass'                       27       0   100.00%
+  pygmy      autumn song                              1       0   100.00%
+  pygmy      -                                        2       0   100.00%
+  pygmy      aberrant, call, song                    16       0   100.00%
+  pygmy      calls during copulation                 14       0   100.00%
+  boreal     call, female                             1       1     0.00%
+  boreal     call, flight call                        4       4     0.00%
+  boreal     begging call                             3       2    33.33%
+  boreal     alarm call                               2       1    50.00%
+  boreal     call, song, nest change                  2       1    50.00%
+  boreal     flight call                              7       3    57.14%
+  boreal     nocturnal flight call                    3       1    66.67%
+  boreal     call, chack, smacking call, yiop         3       1    66.67%
+  boreal     alarm call, call, autumn call            7       2    71.43%
+  boreal     call, flight call, nocturnal flight      4       1    75.00%
+  boreal     call                                   138       8    94.20%
+  boreal     -                                      140       2    98.57%
+  boreal     song                                  3387      37    98.91%
+  boreal     call, song                             197       1    99.49%
+  boreal     uncertain                               16       0   100.00%
+  boreal     hooting of a male                       10       0   100.00%
+  boreal     song, from the natural nest hole        55       0   100.00%
+  boreal     flight call, "sneezing"                  4       0   100.00%
+  boreal     song, long introductory notes          293       0   100.00%
+  boreal     alarm call, begging call, call, cal      1       0   100.00%
+  boreal     flight call, song                       10       0   100.00%
+  boreal     call, mating                             6       0   100.00%
+  boreal     song, attract call                      79       0   100.00%
+  boreal     call, copulation call                    3       0   100.00%
+  boreal     alarm call, call, 'tsyuck-call', 'z      1       0   100.00%
+  boreal     song, subsong                           18       0   100.00%
+  boreal     call, autumn call                        2       0   100.00%
+  boreal     aberrant, song                           6       0   100.00%
+  boreal     mating                                   5       0   100.00%
+  negative   Otus scops                             201      23    88.56%
+  negative   Strix aluco                            201      14    93.03%
+  negative   owl_background_boreal                  201       9    95.52%
+  negative   Cuculus canorus                        201       9    95.52%
+  negative   owl_background_pygmy                   201       5    97.51%
+  negative   Turdus merula                          201       4    98.01%
+  negative   Certhia familiaris                     201       2    99.00%
+  negative   Erithacus rubecula                     201       2    99.00%
+  negative   Periparus ater                         201       2    99.00%
+  negative   Poecile montanus                       201       2    99.00%
+  negative   Regulus regulus                        201       2    99.00%
+  negative   Turdus philomelos                      201       2    99.00%
+  negative   Fringilla coelebs                      201       1    99.50%
+  negative   Lophophanes cristatus                  201       1    99.50%
+  negative   Pyrrhula pyrrhula                      201       1    99.50%
+  negative   Cyanistes caeruleus                    201       0   100.00%
+  negative   Loxia curvirostra                      201       0   100.00%
+  negative   Parus major                            201       0   100.00%
+  negative   Regulus ignicapilla                    201       0   100.00%
+  negative   Sitta europaea                         201       0   100.00%
+  negative   Troglodytes troglodytes                201       0   100.00%
+  negative   risoux_background                      201       0   100.00%
+
